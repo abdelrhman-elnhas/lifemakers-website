@@ -3,6 +3,7 @@ import { Tajawal } from 'next/font/google'
 import { Providers } from './providers'
 import { cn } from "@/lib/utils";
 import { Metadata } from 'next';
+import type { Viewport } from 'next'
 
 const tajawal = Tajawal({
   subsets: ['arabic', 'latin'],
@@ -15,10 +16,12 @@ export const metadata: Metadata = {
   title: "جمعية صناع الحياة الخيرية",
 };
 
-export const viewport = {
+export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: '#11395f',
+
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,20 +2,40 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
 import { AchievementData } from '@/types/achievements'
 import { deleteImages, uploadImages } from '@/lib/supabase/uploadImages'
+import { loadOffline, saveOffline } from '@/lib/offline-cache'
 
 const QUERY_KEY = ['achievements']
 
 // READ
 export function useAchievements() {
-    const supabase = createClient()
     return useQuery({
         queryKey: QUERY_KEY,
+        retry: (failureCount) => {
+            if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+            return failureCount < 2;
+        },
         queryFn: async () => {
-            const { data, error } = await supabase
-                .from("achievements")
-                .select("*");
-            if (error) throw new Error(error.message);
-            return data as AchievementData[]
+            const cached = loadOffline<AchievementData>('achievements');
+            if (typeof navigator !== 'undefined' && !navigator.onLine && cached?.items?.length) {
+                return cached.items;
+            }
+            try {
+                const supabase = createClient()
+                const { data, error } = await supabase
+                    .from("achievements")
+                    .select("*");
+                if (error) throw new Error(error.message);
+                const rows = (data ?? []) as AchievementData[];
+                if (rows.length) {
+                    saveOffline('achievements', rows);
+                }
+                return rows
+            } catch (err) {
+                if (cached?.items?.length) {
+                    return cached.items;
+                }
+                throw err;
+            }
         },
     })
 }

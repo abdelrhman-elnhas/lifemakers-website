@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { FaWhatsapp, FaFacebookF, FaInstagram } from "react-icons/fa6";
+import { InstallAppButton } from "@/components/install-app-button";
 
 const socialLinks = [
   {
@@ -68,6 +69,7 @@ export default function FooterAbout() {
             </motion.a>
           ))}
         </div>
+        <InstallAppButton variant="footer" className="mt-4" />
       </div>
     </div>
   );

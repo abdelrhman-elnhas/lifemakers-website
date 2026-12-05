@@ -3,6 +3,8 @@ import Navbar from "@/components/client/Navbar";
 import Footer from "@/components/client/Footer";
 import WhatsAppButton from "@/components/client/WhatsAppButton";
 import Script from "next/script";
+import SwRegister from "@/components/sw-register";
+import { InstallAppButton } from "@/components/install-app-button";
 
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
@@ -35,6 +37,7 @@ export const metadata: Metadata = {
     "أرامل",
     "أسر محتاجة"
   ],
+  appleWebApp: { capable: true, title: 'صناع الحياة', statusBarStyle: 'default' },
   authors: [{ name: "جمعية صناع الحياة الخيرية" }],
   alternates: {
     canonical: "/",
@@ -76,7 +79,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    apple: "/icons/apple-touch-icon.png",
   },
 };
 
@@ -111,11 +114,13 @@ function OrganizationJsonLd() {
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <SwRegister />
       <OrganizationJsonLd />
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
       <WhatsAppButton />
+      <InstallAppButton variant="popup" />
 
       {GA_ID && (
         <>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { CasesFormValues } from "@/schemas/cases.schema";
 import { deleteImages, uploadImages } from "@/lib/supabase/uploadImages";
+import { loadOffline, saveOffline } from "@/lib/offline-cache";
 
 const QUERY_KEY = ['cases']
 
@@ -9,11 +10,30 @@ const QUERY_KEY = ['cases']
 export function useCases() {
     return useQuery({
         queryKey: QUERY_KEY,
+        retry: (failureCount) => {
+            if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+            return failureCount < 2;
+        },
         queryFn: async () => {
-            const supabase = createClient();
-            const { data, error } = await supabase.from('cases').select('*');
-            if (error) throw new Error(error.message);
-            return data;
+            const cached = loadOffline<CasesFormValues>('cases');
+            if (typeof navigator !== 'undefined' && !navigator.onLine && cached?.items?.length) {
+                return cached.items;
+            }
+            try {
+                const supabase = createClient();
+                const { data, error } = await supabase.from('cases').select('*');
+                if (error) throw new Error(error.message);
+                const rows = (data ?? []) as CasesFormValues[];
+                if (rows.length) {
+                    saveOffline('cases', rows);
+                }
+                return rows;
+            } catch (err) {
+                if (cached?.items?.length) {
+                    return cached.items;
+                }
+                throw err;
+            }
         }
     })
 }
