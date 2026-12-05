@@ -36,20 +36,3 @@ export function loadOffline<T>(key: OfflineKey): OfflinePayload<T> | null {
     return null
   }
 }
-
-
-export function loadOffline<T>(key: OfflineKey): OfflinePayload<T> | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(PREFIX + key)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<OfflinePayload<T>>
-    if (!Array.isArray(parsed?.items)) return null
-    return {
-      savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now(),
-      items: parsed.items,
-    }
-  } catch {
-    return null
-  }
-}
