@@ -1,4 +1,4 @@
-const CACHE = 'lifemakers-v2'
+const CACHE = 'lifemakers-v3'
 const OFFLINE_URL = '/offline'
 const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/logo.png']
 
