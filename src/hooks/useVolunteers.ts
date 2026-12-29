@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import type { VolunteerFormValues } from "@/schemas/volunteer-schema";
+import { sendVolunteer } from "@/lib/volunteer-api";
 
 
-export function useVolunteers(){
+export function useVolunteers() {
     return useQuery({
         queryKey: ["volunteers"],
         queryFn: async () => {
@@ -18,6 +19,7 @@ export function useVolunteers(){
 export function useSubmitVolunteer() {
     return useMutation({
         mutationFn: async (data: VolunteerFormValues) => {
+            await sendVolunteer(data);
             const supabase = createClient();
             const { error } = await supabase.from("volunteering").insert([data]);
             if (error) throw new Error(error.message);
