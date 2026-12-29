@@ -3,10 +3,16 @@
 import { AdminTable, Column } from "@/components/admin/AdminTable";
 import AdminModal from "@/components/admin/AdminModal";
 import { Button } from "@/components/ui/button";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useVolunteers } from "@/hooks/useVolunteers";
-import { VolunteerFormValues } from "@/schemas/volunteer-schema";
+import { Volunteer } from "@/schemas/volunteer-schema";
 import { useState } from "react";
-import { LuEye } from "react-icons/lu";
+import { LuCheck, LuCopy, LuEye } from "react-icons/lu";
 
 
 export default function VolunteersAdminPage() {
@@ -14,41 +20,98 @@ export default function VolunteersAdminPage() {
     // ##### States #####
     const [isShowModalOpen, setIsShowModalOpen] = useState(false);
     const [selectedVolunteer, setSelectedVolunteer] =
-        useState<VolunteerFormValues | null>(null);
+        useState<Volunteer | null>(null);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
 
     // ###### Handlers #####
-    const handleShow = (item: VolunteerFormValues) => {
+    const handleShow = (item: Volunteer) => {
         setSelectedVolunteer(item);
         setIsShowModalOpen(true);
         console.log(item);
     }
+
+    const handleCopy = async (item: Volunteer) => {
+        const lines = [
+            `الاسم: ${item.name || "-"}`,
+            `السن: ${item.age ?? "-"}`,
+            `الرقم القومي: ${item.national_id || "-"}`,
+            `رقم التليفون: ${item.phone_number || "-"}`,
+            `البريد الإلكتروني: ${item.gmail || "-"}`,
+            `العنوان: ${item.address || "-"}`,
+            `الجامعة: ${item.university || "-"}`,
+            `الكلية: ${item.faculty || "-"}`,
+            `السنة الدراسية: ${item.year_of_study || "-"}`,
+            `المهنة: ${item.job || "-"}`,
+            `المهارات: ${item.skills || "-"}`,
+            `الفريق المفضل: ${item.preferable_team || "-"}`,
+            `فيسبوك: ${item.facebook_url || "-"}`,
+            `لينكدإن: ${item.linkedin_url || "-"}`,
+            `تاريخ التقديم: ${item.created_at ? item.created_at.split(/[ T]/)[0] : "-"}`,
+        ];
+
+        await navigator.clipboard.writeText(lines.join("\n"));
+        const key = item.id ?? item.phone_number;
+        setCopiedId(key);
+        setTimeout(() => {
+            setCopiedId((prev) => (prev === key ? null : prev));
+        }, 2000);
+    };
 
     // ###### Query Hooks ######
     const { data: volunteers } = useVolunteers();
 
 
 
-    const columns: Column<VolunteerFormValues>[] = [
+    const columns: Column<Volunteer>[] = [
         { header: "الاسم", accessorKey: "name", className: "font-bold text-primary" },
         { header: "رقم التليفون", accessorKey: "phone_number", className: "font-bold text-primary" },
         { header: "السن", accessorKey: "age", className: "font-bold text-primary" },
-        // { header: "العنوان", accessorKey: "address", className: "font-bold text-primary" },
-        // { header: "الرقم القومي", accessorKey: "national_id", className: "font-bold text-primary" },
-        // { header: "البريد الإلكتروني", accessorKey: "gmail", className: "font-bold text-primary" },
-        // { header: "فيسبوك", accessorKey: "facebook_url", className: "font-bold text-primary" },
-        // { header: "لينكدإن", accessorKey: "linkedin_url", className: "font-bold text-primary" },
-        // { header: "الجامعة", accessorKey: "university", className: "font-bold text-primary" },
         { header: "الكلية", accessorKey: "faculty", className: "font-bold text-primary" },
-        // { header: "السنة الدراسية", accessorKey: "year_of_study", className: "font-bold text-primary" },
         { header: "المهنة", accessorKey: "job", className: "font-bold text-primary" },
         {
-            header: "إجراءات", cell: (item) => (
-                <div className="flex gap-2">
-                    <Button variant="outline" size="icon" onClick={() => handleShow(item)}>
-                        <LuEye className="w-4 h-4" />
-                    </Button>
-                </div>
-            ), className: "font-bold text-primary"
+            header: "تاريخ التقديم",
+            cell: (item) => {
+                if (!item.created_at) return "-";
+                const datePart = item.created_at.split(/[ T]/)[0];
+                return <span dir="ltr" className="inline-block">{datePart}</span>;
+            },
+            className: "font-bold text-primary"
+        },
+        {
+            header: "إجراءات", cell: (item) => {
+                const isCopied = copiedId === (item.id ?? item.phone_number);
+                return (
+                    <TooltipProvider>
+                        <div className="flex gap-2">
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant="outline" size="icon" onClick={() => handleShow(item)}>
+                                        <LuEye className="w-4 h-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>عرض التفاصيل</TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant="outline" size="icon" onClick={() => handleCopy(item)}>
+                                        {isCopied ? (
+                                            <LuCheck className="w-4 h-4 text-green-600" />
+                                        ) : (
+                                            <LuCopy className="w-4 h-4" />
+                                        )}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent
+                                    className={isCopied ? "bg-emerald-600/95 text-white border-emerald-400/20 [&>span>svg]:fill-emerald-600/95" : undefined}
+                                >
+                                    {isCopied ? "تم النسخ!" : "نسخ البيانات"}
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                    </TooltipProvider>
+                );
+            }, className: "font-bold text-primary"
         },
     ];
 
